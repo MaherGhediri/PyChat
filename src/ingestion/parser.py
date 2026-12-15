@@ -2,27 +2,19 @@
 Parser for Python reStructuredText (.rst) documentation.
 
 This module parses .rst files from the Python documentation and extracts
-sections with their content.
+sections with their content using a simple regex-based approach.
 """
 
 import re
 from pathlib import Path
 from typing import Generator
 
-from docutils.core import publish_parts
-from docutils.parsers.rst import Parser as RstParser
-from docutils.utils import new_document
-from docutils.frontend import OptionParser
-from docutils.nodes import section, title, Text, paragraph, literal_block
-
 
 class RstParser:
     """Parser for reStructuredText files."""
 
-    def __init__(self):
-        self.docutils_parser = RstParser()
-        self.option_parser = OptionParser(components=(RstParser,))
-        self.settings = self.option_parser.get_default_values()
+    # RST section underlines (characters used for underlining)
+    SECTION_CHARS = r"!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
 
     def parse_file(self, file_path: Path) -> dict:
         """
@@ -38,12 +30,7 @@ class RstParser:
             raise FileNotFoundError(f"File not found: {file_path}")
 
         content = file_path.read_text(encoding="utf-8", errors="ignore")
-
-        # Use docutils to parse the structure
-        document = new_document(str(file_path), settings=self.settings)
-        self.docutils_parser.parse(content, document)
-
-        sections = self._extract_sections(document)
+        sections = self._extract_sections(content)
 
         return {
             "file_path": str(file_path),
@@ -51,59 +38,86 @@ class RstParser:
             "sections": sections,
         }
 
-    def _extract_sections(self, document) -> list[dict]:
-        """Extract sections from a docutils document tree."""
+    def _extract_sections(self, content: str) -> list[dict]:
+        """
+        Extract sections from RST content using header detection.
+
+        RST sections are marked by:
+        - A line of text followed by
+        - A line of the same character repeated (===, ---, etc.)
+        """
         sections = []
 
-        for node in document.traverse():
-            if isinstance(node, section):
-                section_data = self._process_section(node)
-                if section_data:
-                    sections.append(section_data)
+        # Pattern to match RST section headers
+        # Matches: Title line followed by underline line of same chars
+        section_pattern = re.compile(
+            r"""
+            ^([^\n]+)\n          # Title line (capture group 1)
+            ([!\"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~])\2+$  # Underline with same char (capture group 2)
+            """,
+            re.MULTILINE | re.VERBOSE,
+        )
+
+        # Find all section matches
+        matches = list(section_pattern.finditer(content))
+
+        if not matches:
+            # No sections found, treat entire file as one section
+            return [
+                {
+                    "title": Path(content.splitlines()[0] if content else "Untitled").name,
+                    "content": content.strip(),
+                    "level": 1,
+                }
+            ]
+
+        # Extract sections based on matches
+        for i, match in enumerate(matches):
+            title = match.group(1).strip()
+            underline_char = match.group(2)
+
+            # Determine section level by position in RST convention
+            # First unique char = level 1, second unique = level 2, etc.
+            level = self._get_section_level(underline_char, matches[: i + 1])
+
+            # Find content boundaries
+            start = match.end()
+            if i + 1 < len(matches):
+                end = matches[i + 1].start()
+            else:
+                end = len(content)
+
+            section_content = content[start:end].strip()
+
+            if section_content:
+                sections.append(
+                    {
+                        "title": title,
+                        "content": section_content,
+                        "level": level,
+                    }
+                )
 
         return sections
 
-    def _process_section(self, section_node) -> dict | None:
-        """Process a single section node."""
-        # Get section title
-        title_node = section_node.first_child
-        if not isinstance(title_node, title):
-            return None
+    def _get_section_level(self, char: str, previous_matches: list) -> int:
+        """
+        Determine section level based on RST convention.
 
-        title = title_node.astext().strip()
+        In RST, the first unique underline character is level 1,
+        the second unique is level 2, etc.
+        """
+        # Collect unique underline chars seen so far
+        seen_chars = set()
+        for match in previous_matches:
+            seen_chars.add(match.group(2))
 
-        # Get section content (everything after the title)
-        content_parts = []
-        for child in section_node.children:
-            if isinstance(child, title):
-                continue
-            if isinstance(child, (paragraph, literal_block)):
-                content_parts.append(child.astext())
-
-        content = "\n\n".join(content_parts).strip()
-
-        if not content:
-            return None
-
-        return {
-            "title": title,
-            "content": content,
-            "level": self._get_section_level(section_node),
-        }
-
-    def _get_section_level(self, section_node) -> int:
-        """Get the nesting level of a section."""
-        level = 0
-        parent = section_node.parent
-        while parent:
-            if isinstance(parent, section):
-                level += 1
-            parent = parent.parent
-        return level
+        # Level is position in the set of unique chars
+        unique_chars = sorted(seen_chars)
+        return unique_chars.index(char) + 1
 
     def _get_relative_path(self, file_path: Path) -> str:
         """Get the path relative to the Doc/ directory."""
-        # If path contains Doc/, return everything after it
         parts = file_path.parts
         try:
             doc_index = parts.index("Doc")

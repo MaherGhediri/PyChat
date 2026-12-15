@@ -12,6 +12,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+# Add parent directory to path so src can be imported
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
 from src.config import RAW_DATA_DIR, settings
 
 
