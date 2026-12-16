@@ -3,6 +3,7 @@ Qdrant vector store for dense vector retrieval.
 """
 
 from typing import Any
+from pathlib import Path
 
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams, PointStruct, Filter, FieldCondition, MatchValue
@@ -13,17 +14,23 @@ from src.config import settings
 class QdrantStore:
     """Qdrant vector store for Python documentation."""
 
-    def __init__(self, in_memory: bool = True):
+    def __init__(self, in_memory: bool = True, path: str | None = None):
         """
         Initialize Qdrant store.
 
         Args:
-            in_memory: If True, use in-memory mode (no Docker required)
+            in_memory: If True, use in-memory mode (no persistence)
+            path: Path for persistent storage (if in_memory=False)
         """
         if in_memory:
             self.client = QdrantClient(":memory:")
+        elif path:
+            # Persistent local storage
+            self.client = QdrantClient(path=path)
         else:
+            # Remote Qdrant server
             self.client = QdrantClient(host=settings.qdrant_host, port=settings.qdrant_port)
+
         self.collection_name = settings.qdrant_collection_name
         self._ensure_collection()
 
@@ -39,18 +46,19 @@ class QdrantStore:
             )
             print(f"Created collection: {self.collection_name}")
 
-    def index_chunks(self, chunks: list[dict], embeddings: list[list[float]]):
+    def index_chunks(self, chunks: list[dict], embeddings: list[list[float]], offset: int = 0):
         """
         Index chunks with their embeddings.
 
         Args:
             chunks: List of chunk dictionaries with metadata
             embeddings: List of embedding vectors
+            offset: Starting ID offset for this batch
         """
         points = []
         for i, (chunk, embedding) in enumerate(zip(chunks, embeddings)):
             point = PointStruct(
-                id=i,
+                id=offset + i,  # Unique ID across all batches
                 vector=embedding,
                 payload={
                     "doc_id": chunk["doc_id"],
@@ -66,7 +74,7 @@ class QdrantStore:
             points.append(point)
 
         self.client.upsert(collection_name=self.collection_name, points=points)
-        print(f"Indexed {len(points)} chunks in Qdrant")
+        print(f"Indexed {len(points)} chunks in Qdrant (offset {offset})")
 
     def search(
         self,
@@ -97,12 +105,13 @@ class QdrantStore:
                 ]
             )
 
-        results = self.client.search(
+        # Use query_points for newer qdrant-client versions
+        results = self.client.query_points(
             collection_name=self.collection_name,
-            query_vector=query_embedding,
+            query=query_embedding,
             query_filter=query_filter,
             limit=top_k,
-        )
+        ).points
 
         return [
             {

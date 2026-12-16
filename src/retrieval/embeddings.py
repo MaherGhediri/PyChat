@@ -24,7 +24,8 @@ class EmbeddingModel:
         Returns:
             List of embedding vectors
         """
-        return self.model.encode(texts, convert_to_numpy=False).tolist()
+        embeddings = self.model.encode(texts, convert_to_numpy=False)
+        return embeddings.tolist() if hasattr(embeddings, "tolist") else embeddings
 
     def embed_query(self, query: str) -> list[float]:
         """
@@ -36,4 +37,5 @@ class EmbeddingModel:
         Returns:
             Embedding vector
         """
-        return self.model.encode(query, convert_to_numpy=False).tolist()
+        embedding = self.model.encode(query, convert_to_numpy=False)
+        return embedding.tolist() if hasattr(embedding, "tolist") else embedding

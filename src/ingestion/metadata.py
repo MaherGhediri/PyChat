@@ -38,8 +38,8 @@ class MetadataGenerator:
         content = chunk["content"]
 
         # Generate stable IDs
-        doc_id = self._generate_doc_id(source_file, section_path)
         content_hash = self._hash_content(content)
+        doc_id = self._generate_doc_id(source_file, section_path, content_hash)
 
         # Generate URL to official documentation
         url = self._generate_url(source_file, section_path)
@@ -56,9 +56,9 @@ class MetadataGenerator:
             "ingested_at": datetime.utcnow().isoformat(),
         }
 
-    def _generate_doc_id(self, source_file: str, section_path: str) -> str:
-        """Generate a stable doc_id from version, file, and section path."""
-        unique_string = f"{self.version}|{source_file}|{section_path}"
+    def _generate_doc_id(self, source_file: str, section_path: str, content_hash: str) -> str:
+        """Generate a stable doc_id from version, file, section path, and content."""
+        unique_string = f"{self.version}|{source_file}|{section_path}|{content_hash[:8]}"
         return hashlib.sha256(unique_string.encode()).hexdigest()[:16]
 
     def _hash_content(self, content: str) -> str:
