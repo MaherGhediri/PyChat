@@ -27,8 +27,17 @@ def load_resources():
 
         # Initialize components
         embedding_model = EmbeddingModel()
-        qdrant_path = PROCESSED_DATA_DIR / "qdrant_data"
-        qdrant_store = QdrantStore(in_memory=False, path=str(qdrant_path))
+        
+        # Check if running in Docker (QDRANT_HOST env var set to 'qdrant')
+        import os
+        docker_mode = os.getenv('QDRANT_HOST') == 'qdrant'
+        
+        if docker_mode:
+            qdrant_store = QdrantStore(docker_mode=True)
+        else:
+            qdrant_path = PROCESSED_DATA_DIR / "qdrant_data"
+            qdrant_store = QdrantStore(in_memory=False, path=str(qdrant_path))
+        
         generator = AnswerGenerator()
 
         # Build hybrid retriever

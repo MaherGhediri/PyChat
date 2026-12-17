@@ -14,16 +14,20 @@ from src.config import settings
 class QdrantStore:
     """Qdrant vector store for Python documentation."""
 
-    def __init__(self, in_memory: bool = True, path: str | None = None):
+    def __init__(self, in_memory: bool = True, path: str | None = None, docker_mode: bool = False):
         """
         Initialize Qdrant store.
 
         Args:
             in_memory: If True, use in-memory mode (no persistence)
             path: Path for persistent storage (if in_memory=False)
+            docker_mode: If True, connect to Docker Qdrant instance
         """
         if in_memory:
             self.client = QdrantClient(":memory:")
+        elif docker_mode:
+            # Connect to Docker Qdrant service
+            self.client = QdrantClient(host=settings.qdrant_host, port=settings.qdrant_port)
         elif path:
             # Persistent local storage
             self.client = QdrantClient(path=path)

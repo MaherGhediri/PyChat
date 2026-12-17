@@ -109,6 +109,78 @@ The current ingestion includes:
 
 See `scripts/download_docs.py` for the exact subset.
 
+## Docker Deployment
+
+### Quick Start with Docker
+
+1. **Start Qdrant and the app:**
+```bash
+docker-compose up -d
+```
+
+2. **Access the app:**
+- Streamlit UI: http://localhost:8501
+- Qdrant dashboard: http://localhost:6333/dashboard
+
+3. **Stop services:**
+```bash
+docker-compose down
+```
+
+### Docker Architecture
+
+The Docker setup includes two services:
+
+- **qdrant**: Vector database for embeddings (port 6333)
+- **app**: Python application with Streamlit interface (port 8501)
+
+### Environment Variables
+
+Create `.env` file with your configuration:
+```bash
+# Copy from .env.docker
+cp .env.docker .env
+
+# Edit .env with your API keys
+GOOGLE_API_KEY=your-key-here
+```
+
+### Indexing Data for Docker
+
+If you need to re-index data for Docker Qdrant:
+```bash
+# Start Qdrant only
+docker-compose up -d qdrant
+
+# Index data into Docker Qdrant
+python scripts/index.py --docker
+
+# Start the app
+docker-compose up -d app
+```
+
+### Testing Docker Setup
+
+Inside the Docker container:
+```bash
+docker exec -it python-docs-app python scripts/test_docker.py
+```
+
+## Local Development (Without Docker)
+
+If you prefer to run without Docker:
+
+1. **Use local Qdrant storage:**
+```bash
+# Data is stored in data/processed/qdrant_data/
+# No Docker required
+```
+
+2. **Run the app:**
+```bash
+streamlit run src/app/streamlit_app.py
+```
+
 ## Project Structure
 
 ```

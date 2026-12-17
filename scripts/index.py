@@ -85,6 +85,7 @@ def index():
     parser.add_argument("--limit", type=int, help="Limit chunks per version (for testing)")
     parser.add_argument("--batch-size", type=int, default=100, help="Batch size for embeddings")
     parser.add_argument("--reindex", action="store_true", help="Force re-indexing (ignore cached embeddings)")
+    parser.add_argument("--docker", action="store_true", help="Use Docker Qdrant instance")
     args = parser.parse_args()
 
     print("=" * 60)
@@ -116,9 +117,14 @@ def index():
     )
     print(f"Embeddings shape: {embeddings.shape}")
 
-    # Initialize Qdrant with persistent storage
+    # Initialize Qdrant (Docker or local)
     print("\n[3/4] Indexing in Qdrant...")
-    qdrant_store = QdrantStore(in_memory=False, path=str(qdrant_path))
+    if args.docker:
+        print("Using Docker Qdrant instance...")
+        qdrant_store = QdrantStore(docker_mode=True)
+    else:
+        print("Using local Qdrant storage...")
+        qdrant_store = QdrantStore(in_memory=False, path=str(qdrant_path))
 
     # Index in batches with unique IDs
     batch_size = 1000
