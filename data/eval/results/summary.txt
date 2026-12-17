@@ -1,0 +1,33 @@
+Python Documentation Assistant - Evaluation Results
+============================================================
+
+Total Questions: 55
+By Type: {'lookup': 25, 'compare': 15, 'troubleshoot': 15}
+
+Retrieval Metrics:
+  Recall@5: 0.857
+  Recall@10: 0.694
+  MRR: 0.986
+
+Generation Metrics:
+  Keyword Overlap: 0.940
+
+By Type:
+  lookup:
+    Count: 25
+    Recall@5: 0.919
+    MRR: 1.000
+    Keyword Overlap: 0.899
+
+  compare:
+    Count: 15
+    Recall@5: 0.695
+    MRR: 0.983
+    Keyword Overlap: 1.000
+
+  troubleshoot:
+    Count: 15
+    Recall@5: 0.917
+    MRR: 0.967
+    Keyword Overlap: 0.950
+

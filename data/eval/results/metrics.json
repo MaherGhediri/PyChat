@@ -1,0 +1,36 @@
+{
+  "total_questions": 55,
+  "by_type": {
+    "lookup": 25,
+    "compare": 15,
+    "troubleshoot": 15
+  },
+  "retrieval": {
+    "recall_at_5": 0.8571212121212121,
+    "recall_at_10": 0.6939393939393939,
+    "mrr": 0.9863636363636363
+  },
+  "generation": {
+    "keyword_overlap": 0.9403030303030303
+  },
+  "by_type_metrics": {
+    "lookup": {
+      "count": 25,
+      "recall_at_5": 0.9186666666666666,
+      "mrr": 1.0,
+      "keyword_overlap": 0.8986666666666666
+    },
+    "compare": {
+      "count": 15,
+      "recall_at_5": 0.6950000000000001,
+      "mrr": 0.9833333333333333,
+      "keyword_overlap": 1.0
+    },
+    "troubleshoot": {
+      "count": 15,
+      "recall_at_5": 0.9166666666666666,
+      "mrr": 0.9666666666666667,
+      "keyword_overlap": 0.95
+    }
+  }
+}

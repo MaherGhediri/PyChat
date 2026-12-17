@@ -11,6 +11,7 @@ Flow:
 
 import pickle
 from pathlib import Path
+from typing import TypedDict
 from langgraph.graph import StateGraph, END
 
 from src.config import PROCESSED_DATA_DIR, settings
@@ -38,12 +39,15 @@ def build_graph():
     embedding_model = EmbeddingModel()
     qdrant_path = PROCESSED_DATA_DIR / "qdrant_data"
     qdrant_store = QdrantStore(in_memory=False, path=str(qdrant_path))
-    bm25_index = BM25Index()
     generator = AnswerGenerator()
 
     # Load chunk lookup
     with open(PROCESSED_DATA_DIR / "chunk_lookup.pkl", "rb") as f:
         chunk_lookup = pickle.load(f)
+
+    # Load BM25 index from pickle
+    with open(PROCESSED_DATA_DIR / "bm25_index.pkl", "rb") as f:
+        bm25_index = pickle.load(f)
 
     # Build hybrid retriever
     hybrid_retriever = HybridRetriever(qdrant_store, bm25_index, chunk_lookup)
