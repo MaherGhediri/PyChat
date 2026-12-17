@@ -145,16 +145,25 @@ def compare_versions(topic: str, version_a: str = "3.9", version_b: str = "3.12"
         top_k=5,
     )
 
-    # Generate comparison
-    comparison = state["generator"].compare_versions(
-        topic=topic,
-        version_a=version_a,
-        version_b=version_b,
-        chunks_a=chunks_a,
-        chunks_b=chunks_b,
-    )
-
-    return comparison
+    try:
+        # Generate comparison
+        comparison = state["generator"].compare_versions(
+            topic=topic,
+            version_a=version_a,
+            version_b=version_b,
+            chunks_a=chunks_a,
+            chunks_b=chunks_b,
+        )
+        return comparison
+    except Exception as e:
+        # Return error info instead of crashing
+        return {
+            "error": str(e),
+            "topic": topic,
+            "versions": [version_a, version_b],
+            "answer": f"Error generating comparison: {e}",
+            "citations": {version_a: [], version_b: []},
+        }
 
 
 @mcp.tool()

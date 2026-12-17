@@ -42,7 +42,7 @@ Please:
 3. Identify what stayed the SAME
 4. Cite specific sections for each difference
 
-Cite as: [{version} | {source_file} | {section}]"""
+Cite as: [version | source_file | section]"""
 
 TROUBLESHOOTING_PROMPT = """User's problem: {problem}
 Python Version: {version}

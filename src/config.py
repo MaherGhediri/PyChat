@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     openai_base_url: str = "https://api.openai.com/v1"
     llm_model: str = "gpt-4o-mini"
     ollama_base_url: str = "http://localhost:11434"
+    google_api_key: str = ""
+    google_model: str = "gemini-3.5-flash-lite"
 
     # Embedding Model
     embedding_model: str = "BAAI/bge-small-en-v1.5"

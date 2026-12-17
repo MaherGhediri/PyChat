@@ -3,6 +3,7 @@ Answer generator using LLM.
 """
 
 from langchain_openai import ChatOpenAI
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.messages import HumanMessage, SystemMessage
 from dotenv import load_dotenv
 
@@ -16,22 +17,47 @@ class AnswerGenerator:
     """Generate answers with citations using LLM."""
 
     def __init__(self):
-        self.llm = ChatOpenAI(
-            model=settings.llm_model,
-            openai_api_key=settings.openai_api_key or "sk-placeholder",
-            base_url=settings.openai_base_url,
-        )
+        # Use Google Gemini if API key is provided, otherwise OpenAI
+        if settings.google_api_key:
+            self.llm = ChatGoogleGenerativeAI(
+                model=settings.google_model,
+                google_api_key=settings.google_api_key,
+            )
+        else:
+            self.llm = ChatOpenAI(
+                model=settings.llm_model,
+                openai_api_key=settings.openai_api_key or "sk-placeholder",
+                base_url=settings.openai_base_url,
+            )
+
+    def _extract_text(self, response) -> str:
+        """Extract text content from LLM response."""
+        content = response.content
+        if isinstance(content, list):
+            # Gemini returns list of content blocks
+            texts = []
+            for block in content:
+                if isinstance(block, dict) and 'text' in block:
+                    texts.append(block['text'])
+                else:
+                    texts.append(str(block))
+            return "".join(texts)
+        elif isinstance(content, dict) and 'text' in content:
+            return content['text']
+        return str(content)
 
     def _format_context(self, chunks: list[dict]) -> str:
         """Format retrieved chunks into context string."""
         context_parts = []
         for i, chunk in enumerate(chunks, 1):
+            # Ensure version exists, default to 'unknown' if missing
+            version = chunk.get('version', 'unknown')
             context_parts.append(
-                f"[{i}] Version: {chunk['version']}\n"
-                f"Source: {chunk['source_file']}\n"
-                f"Section: {chunk['section_path']}\n"
-                f"URL: {chunk['url']}\n"
-                f"Content: {chunk['content']}\n"
+                f"[{i}] Version: {version}\n"
+                f"Source: {chunk.get('source_file', 'unknown')}\n"
+                f"Section: {chunk.get('section_path', 'unknown')}\n"
+                f"URL: {chunk.get('url', 'unknown')}\n"
+                f"Content: {chunk.get('content', 'No content')}\n"
             )
         return "\n---\n".join(context_parts)
 
@@ -68,16 +94,16 @@ class AnswerGenerator:
         )
 
         return {
-            "answer": response.content,
+            "answer": self._extract_text(response),
             "version": version,
             "chunks_used": len(retrieved_chunks),
             "citations": [
                 {
-                    "version": chunk["version"],
-                    "source_file": chunk["source_file"],
-                    "section_path": chunk["section_path"],
-                    "url": chunk["url"],
-                    "title": chunk["title"],
+                    "version": chunk.get("version", "unknown"),
+                    "source_file": chunk.get("source_file", "unknown"),
+                    "section_path": chunk.get("section_path", "unknown"),
+                    "url": chunk.get("url", "unknown"),
+                    "title": chunk.get("title", "unknown"),
                 }
                 for chunk in retrieved_chunks
             ],
@@ -123,25 +149,25 @@ class AnswerGenerator:
         )
 
         return {
-            "answer": response.content,
+            "answer": self._extract_text(response),
             "topic": topic,
             "versions": [version_a, version_b],
             "citations": {
                 version_a: [
                     {
-                        "version": chunk["version"],
-                        "source_file": chunk["source_file"],
-                        "section_path": chunk["section_path"],
-                        "url": chunk["url"],
+                        "version": chunk.get("version", "unknown"),
+                        "source_file": chunk.get("source_file", "unknown"),
+                        "section_path": chunk.get("section_path", "unknown"),
+                        "url": chunk.get("url", "unknown"),
                     }
                     for chunk in chunks_a
                 ],
                 version_b: [
                     {
-                        "version": chunk["version"],
-                        "source_file": chunk["source_file"],
-                        "section_path": chunk["section_path"],
-                        "url": chunk["url"],
+                        "version": chunk.get("version", "unknown"),
+                        "source_file": chunk.get("source_file", "unknown"),
+                        "section_path": chunk.get("section_path", "unknown"),
+                        "url": chunk.get("url", "unknown"),
                     }
                     for chunk in chunks_b
                 ],
@@ -181,16 +207,16 @@ class AnswerGenerator:
         )
 
         return {
-            "answer": response.content,
+            "answer": self._extract_text(response),
             "problem": problem,
             "version": version,
             "chunks_used": len(retrieved_chunks),
             "citations": [
                 {
-                    "version": chunk["version"],
-                    "source_file": chunk["source_file"],
-                    "section_path": chunk["section_path"],
-                    "url": chunk["url"],
+                    "version": chunk.get("version", "unknown"),
+                    "source_file": chunk.get("source_file", "unknown"),
+                    "section_path": chunk.get("section_path", "unknown"),
+                    "url": chunk.get("url", "unknown"),
                 }
                 for chunk in retrieved_chunks
             ],

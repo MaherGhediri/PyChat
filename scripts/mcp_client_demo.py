@@ -48,10 +48,11 @@ def demo_compare():
         version_b="3.12",
     )
 
-    print(f"Topic: {result['topic']}")
-    print(f"Versions: {result['versions']}\n")
+    print(f"Topic: {result.get('topic', 'N/A')}")
+    print(f"Versions: {result.get('versions', 'N/A')}\n")
+    answer = result.get('answer', 'No answer generated')
     print("Comparison:")
-    print(result["answer"][:500] + "..." if len(result["answer"]) > 500 else result["answer"])
+    print(answer[:500] + "..." if len(answer) > 500 else answer)
     print()
 
 
@@ -63,13 +64,14 @@ def demo_troubleshoot():
 
     result = find_troubleshooting_steps(
         error_or_problem="ModuleNotFoundError: No module named 'tomllib'",
-        version="3.11",
+        version="3.12",
     )
 
-    print(f"Problem: {result['problem']}")
-    print(f"Version: {result['version']}\n")
+    print(f"Problem: {result.get('problem', 'N/A')}")
+    print(f"Version: {result.get('version', 'N/A')}\n")
+    answer = result.get('answer', 'No answer generated')
     print("Troubleshooting:")
-    print(result["answer"][:500] + "..." if len(result["answer"]) > 500 else result["answer"])
+    print(answer[:500] + "..." if len(answer) > 500 else answer)
     print()
 
 
